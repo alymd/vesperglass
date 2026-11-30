@@ -1,9 +1,3 @@
-/**
- * Centralized asset keys consumed by scenes, entities, and tilemaps.
- * When production hand-painted sprite sheets and tilesets are added under
- * /public/assets, PreloadScene can load them directly under these exact keys
- * without changing gameplay logic.
- */
 export const ASSET_KEYS = {
   PLAYER_SHEET: 'virel_sheet',
   SLASH_ARC: 'virel_slash_arc',

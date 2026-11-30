@@ -2,9 +2,6 @@ import Phaser from 'phaser';
 import { GAMEPLAY_CONFIG } from '../../config/gameplayConfig';
 import type { Player } from '../player/Player';
 
-/**
- * Smooth Metroidvania camera with directional look-ahead, deadzone, and room clamping.
- */
 export class CameraController {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private currentLookAheadX = 0;

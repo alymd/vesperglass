@@ -11,10 +11,6 @@ export interface PlayerStateSignals {
   readonly velocityY: number;
 }
 
-/**
- * Pure deterministic animation & action state resolver for Virel.
- * Decoupled from Phaser so transitions can be exhaustively unit-tested.
- */
 export class PlayerStateMachine {
   private current: PlayerActionState = 'IDLE';
 

@@ -1,4 +1,4 @@
-import type { AbilityId, PlayerActionState } from '../types/game';
+import type { AbilityId, DevTelemetrySnapshot, PlayerActionState } from '../types/game';
 import type { AreaId } from '../types/world';
 
 export interface GameEventMap {
@@ -28,6 +28,8 @@ export interface GameEventMap {
     text: string;
     durationMs: number;
   };
+  'dev:telemetry': DevTelemetrySnapshot;
+  'dev:resetToStart': { reason: string };
 }
 
 export type GameEventKey = keyof GameEventMap;

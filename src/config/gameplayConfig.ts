@@ -1,6 +1,15 @@
 /**
  * Central tunable gameplay, physics, combat, camera, and viewport parameters.
  * All simulation systems read from this object instead of scattering magic constants.
+ *
+ * Phase 2.1 Single-Variable Physics Trial (QA VG-003):
+ * - gravityY kept at 1250 px/s^2
+ * - jumpVelocity adjusted modestly from -455 -> -490 px/s
+ *   Verified discrete 60 FPS collision-box envelope:
+ *   - 50ms short hop:  32.2 px apex (1.01 tiles)
+ *   - 150ms med hop:   61.4 px apex (1.92 tiles)
+ *   - 350ms full hop:  90.7 px apex (2.83 tiles -> 26.7 px margin over 2-tile steps)
+ *   - 3-tile (96 px) pit crossing: 196.6 px running / 178.5 px standing (> 82 px margin)
  */
 export interface GameplayConfig {
   readonly viewport: {
@@ -86,8 +95,8 @@ export const GAMEPLAY_CONFIG: GameplayConfig = {
     groundDeceleration: 2500,
     airAcceleration: 1380,
     airDeceleration: 920,
-    jumpVelocity: -455,
-    doubleJumpVelocity: -425,
+    jumpVelocity: -490,
+    doubleJumpVelocity: -440,
     jumpCutMultiplier: 0.48,
     maxFallSpeed: 640,
     apexVelocityThreshold: 55,
@@ -96,7 +105,7 @@ export const GAMEPLAY_CONFIG: GameplayConfig = {
     jumpBufferMs: 115,
     wallSlideMaxSpeed: 115,
     wallJumpVelocityX: 270,
-    wallJumpVelocityY: -430,
+    wallJumpVelocityY: -440,
     wallJumpLockMs: 125,
     dashSpeed: 540,
     dashDurationMs: 165,

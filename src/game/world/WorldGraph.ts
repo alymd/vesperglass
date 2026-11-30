@@ -11,15 +11,7 @@ export const REQUIRED_AREAS: readonly AreaId[] = [
   'fractured_belfry',
 ];
 
-/**
- * Authoritative 14-room interconnected Metroidvania world graph across all 4 areas.
- * Validated automatically by WorldGraphValidator and Vitest to guarantee:
- * - Zero broken exits or missing spawn IDs
- * - Zero impossible ability gates
- * - Every room and every checkpoint is reachable and escape-safe (no softlocks)
- */
 export const WORLD_GRAPH_ROOMS: readonly WorldGraphRoomNode[] = [
-  // === AREA 1: ASH-KILN UNDERCROFT (4 rooms) ===
   {
     id: 'ash_kiln_01',
     name: 'Slag Pit Vestibule',
@@ -137,8 +129,6 @@ export const WORLD_GRAPH_ROOMS: readonly WorldGraphRoomNode[] = [
       },
     ],
   },
-
-  // === AREA 2: SUNKEN CLOISTER (4 rooms) ===
   {
     id: 'cloister_01',
     name: 'Verdigris Nave',
@@ -251,8 +241,6 @@ export const WORLD_GRAPH_ROOMS: readonly WorldGraphRoomNode[] = [
       },
     ],
   },
-
-  // === AREA 3: WEEPING CISTERN (3 rooms) ===
   {
     id: 'cistern_01',
     name: 'Aqueduct Spillway',
@@ -338,8 +326,6 @@ export const WORLD_GRAPH_ROOMS: readonly WorldGraphRoomNode[] = [
       },
     ],
   },
-
-  // === AREA 4: FRACTURED BELFRY (3 rooms) ===
   {
     id: 'belfry_01',
     name: 'Gilded Ascent',

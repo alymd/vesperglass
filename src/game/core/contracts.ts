@@ -2,9 +2,6 @@ import Phaser from 'phaser';
 import type { AbilityId, DamagePacket } from '../../types/game';
 import type { PlayableRoomDefinition } from '../../types/world';
 
-/**
- * Shared interface for any actor capable of receiving combat or hazard damage.
- */
 export interface IDamageable {
   readonly currentHealth: number;
   readonly maxHealth: number;
@@ -12,9 +9,6 @@ export interface IDamageable {
   takeDamage(packet: DamagePacket): boolean;
 }
 
-/**
- * Reusable contract and base class for unlockable player abilities.
- */
 export interface IAbility {
   readonly id: AbilityId;
   readonly displayName: string;
@@ -63,9 +57,6 @@ export abstract class BaseAbility implements IAbility {
   }
 }
 
-/**
- * Reusable base class for all enemy archetypes introduced in Phase 3+.
- */
 export type EnemyAIState = 'PATROL' | 'ALERT' | 'CHASE' | 'ATTACK' | 'RETURN' | 'HURT' | 'DEAD';
 
 export interface IEnemy extends IDamageable {
@@ -124,9 +115,6 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite implements 
   protected abstract onDeath(): void;
 }
 
-/**
- * Reusable contract and base class for environmental hazards (slag, spikes, brine, censers).
- */
 export interface IHazard {
   readonly hazardId: string;
   readonly zone: Phaser.GameObjects.Zone;
@@ -173,10 +161,6 @@ export abstract class BaseHazard implements IHazard {
   }
 }
 
-/**
- * Reusable contract and base class for interactive world objects
- * (Resonance Braziers, levers, lore tablets, shrines, doors).
- */
 export interface IInteractiveObject {
   readonly objectId: string;
   readonly promptText: string;
@@ -221,9 +205,6 @@ export abstract class BaseInteractiveObject implements IInteractiveObject {
   }
 }
 
-/**
- * Contract for instantiated room controllers managed by WorldScene / RoomManager.
- */
 export interface IActiveRoom {
   readonly definition: PlayableRoomDefinition;
   readonly solidLayer: Phaser.Tilemaps.TilemapLayer;

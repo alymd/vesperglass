@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
-import { virtualInputState } from '../../bridge/VirtualInput';
+import { resetVirtualInput, virtualInputState } from '../../bridge/VirtualInput';
+import {
+  NormalizedKeyboardState,
+  shouldPreventBrowserDefault,
+} from './NormalizedKeyboard';
 
 export interface InputSnapshot {
   readonly moveX: -1 | 0 | 1;
@@ -10,9 +14,10 @@ export interface InputSnapshot {
   readonly attackJustPressed: boolean;
   readonly dashJustPressed: boolean;
   readonly interactJustPressed: boolean;
+  readonly activeCodes: readonly string[];
 }
 
-interface KeyboardBindingSet {
+interface PhaserKeyBindings {
   left: Phaser.Input.Keyboard.Key;
   right: Phaser.Input.Keyboard.Key;
   up: Phaser.Input.Keyboard.Key;
@@ -31,54 +36,112 @@ interface KeyboardBindingSet {
 }
 
 /**
- * Unifies keyboard inputs (Arrow keys + WASD + action keys) with VirtualInputState
- * and provides clean edge detection (justPressed / justReleased).
+ * Unified input controller combining:
+ * 1. Window-level normalized KeyboardEvent.code / KeyboardEvent.key capture (VG-002 fix)
+ * 2. Phaser KeyboardPlugin bindings
+ * 3. Mutable VirtualInputState ref (touch controls & QA test harness)
+ *
+ * Clears all key state deterministically on window.blur and document.visibilitychange (RT-20).
  */
 export class InputController {
-  private readonly keys: KeyboardBindingSet | null;
+  private readonly normalized = new NormalizedKeyboardState();
+  private readonly phaserKeys: PhaserKeyBindings | null;
+  private readonly keyboardPlugin: Phaser.Input.Keyboard.KeyboardPlugin | null;
   private prevJump = false;
   private prevAttack = false;
   private prevDash = false;
   private prevInteract = false;
 
+  private readonly onWindowKeyDown = (event: KeyboardEvent): void => {
+    const code = this.normalized.handleKeyDown(event);
+    if (shouldPreventBrowserDefault(code)) {
+      event.preventDefault();
+    }
+  };
+
+  private readonly onWindowKeyUp = (event: KeyboardEvent): void => {
+    this.normalized.handleKeyUp(event);
+  };
+
+  private readonly onFocusLost = (): void => {
+    this.clearAllKeys();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.clearAllKeys();
+    }
+  };
+
   constructor(scene: Phaser.Scene) {
-    const kb = scene.input.keyboard;
-    if (!kb) {
-      this.keys = null;
-      return;
+    this.keyboardPlugin = scene.input.keyboard ?? null;
+
+    if (this.keyboardPlugin) {
+      this.phaserKeys = {
+        left: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT, true),
+        right: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT, true),
+        up: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.UP, true),
+        down: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN, true),
+        a: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.A, false),
+        d: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.D, false),
+        w: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.W, false),
+        s: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.S, false),
+        space: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, true),
+        z: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.Z, false),
+        j: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.J, false),
+        x: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.X, false),
+        k: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.K, false),
+        shift: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false),
+        e: this.keyboardPlugin.addKey(Phaser.Input.Keyboard.KeyCodes.E, false),
+      };
+    } else {
+      this.phaserKeys = null;
     }
 
-    this.keys = {
-      left: kb.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
-      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
-      up: kb.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
-      down: kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
-      a: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      d: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-      w: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      s: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-      z: kb.addKey(Phaser.Input.Keyboard.KeyCodes.Z),
-      j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J),
-      x: kb.addKey(Phaser.Input.Keyboard.KeyCodes.X),
-      k: kb.addKey(Phaser.Input.Keyboard.KeyCodes.K),
-      shift: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
-      e: kb.addKey(Phaser.Input.Keyboard.KeyCodes.E),
-    };
+    window.addEventListener('keydown', this.onWindowKeyDown, { passive: false });
+    window.addEventListener('keyup', this.onWindowKeyUp);
+    window.addEventListener('blur', this.onFocusLost);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  public clearAllKeys(): void {
+    this.normalized.clearAll();
+    resetVirtualInput();
+    this.keyboardPlugin?.resetKeys();
+    this.prevJump = false;
+    this.prevAttack = false;
+    this.prevDash = false;
+    this.prevInteract = false;
   }
 
   public sample(): InputSnapshot {
-    const k = this.keys;
+    const k = this.phaserKeys;
 
-    const left = Boolean(k?.left.isDown || k?.a.isDown || virtualInputState.left);
-    const right = Boolean(k?.right.isDown || k?.d.isDown || virtualInputState.right);
-    const up = Boolean(k?.up.isDown || k?.w.isDown || virtualInputState.up);
-    const down = Boolean(k?.down.isDown || k?.s.isDown || virtualInputState.down);
+    const left =
+      this.normalized.isActionDown('left') ||
+      Boolean(k?.left.isDown || k?.a.isDown || virtualInputState.left);
+    const right =
+      this.normalized.isActionDown('right') ||
+      Boolean(k?.right.isDown || k?.d.isDown || virtualInputState.right);
+    const up =
+      this.normalized.isActionDown('up') ||
+      Boolean(k?.up.isDown || k?.w.isDown || virtualInputState.up);
+    const down =
+      this.normalized.isActionDown('down') ||
+      Boolean(k?.down.isDown || k?.s.isDown || virtualInputState.down);
 
-    const jumpHeld = Boolean(k?.space.isDown || k?.z.isDown || k?.w.isDown || virtualInputState.jump);
-    const attackHeld = Boolean(k?.j.isDown || k?.x.isDown || virtualInputState.attack);
-    const dashHeld = Boolean(k?.k.isDown || k?.shift.isDown || virtualInputState.dash);
-    const interactHeld = Boolean(k?.e.isDown || virtualInputState.interact);
+    const jumpHeld =
+      this.normalized.isActionDown('jump') ||
+      Boolean(k?.space.isDown || k?.z.isDown || k?.w.isDown || virtualInputState.jump);
+    const attackHeld =
+      this.normalized.isActionDown('attack') ||
+      Boolean(k?.j.isDown || k?.x.isDown || virtualInputState.attack);
+    const dashHeld =
+      this.normalized.isActionDown('dash') ||
+      Boolean(k?.k.isDown || k?.shift.isDown || virtualInputState.dash);
+    const interactHeld =
+      this.normalized.isActionDown('interact') ||
+      Boolean(k?.e.isDown || virtualInputState.interact);
 
     const moveX: -1 | 0 | 1 = left === right ? 0 : right ? 1 : -1;
     const moveY: -1 | 0 | 1 = up === down ? 0 : down ? 1 : -1;
@@ -92,6 +155,7 @@ export class InputController {
       attackJustPressed: attackHeld && !this.prevAttack,
       dashJustPressed: dashHeld && !this.prevDash,
       interactJustPressed: interactHeld && !this.prevInteract,
+      activeCodes: this.normalized.getActiveCodes(),
     };
 
     this.prevJump = jumpHeld;
@@ -103,11 +167,16 @@ export class InputController {
   }
 
   public destroy(): void {
-    if (!this.keys) {
-      return;
-    }
-    for (const key of Object.values(this.keys)) {
-      key.destroy();
+    window.removeEventListener('keydown', this.onWindowKeyDown);
+    window.removeEventListener('keyup', this.onWindowKeyUp);
+    window.removeEventListener('blur', this.onFocusLost);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+
+    this.clearAllKeys();
+    if (this.phaserKeys) {
+      for (const key of Object.values(this.phaserKeys)) {
+        key.destroy();
+      }
     }
   }
 }

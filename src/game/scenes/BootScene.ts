@@ -20,7 +20,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   public create(): void {
-    // 1. Validate the 14-room world graph before booting gameplay
     const validation = validateWorldGraph(WORLD_GRAPH_ROOMS, {
       startRoomId: WORLD_START_ROOM_ID,
       startSpawnId: WORLD_START_SPAWN_ID,
@@ -32,10 +31,7 @@ export class BootScene extends Phaser.Scene {
       throw new Error(`World graph validation failed:\n${validation.errors.join('\n')}`);
     }
 
-    // 2. Register temporary replaceable procedural placeholders
     ProceduralAtlasFactory.ensurePlaceholders(this);
-
-    // 3. Transition directly into the vertical slice WorldScene
     this.scene.start(SCENE_KEYS.WORLD);
   }
 }

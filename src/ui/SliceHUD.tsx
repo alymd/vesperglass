@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GAMEPLAY_CONFIG } from '../config/gameplayConfig';
 import { gameEvents } from '../bridge/EventBus';
-import type { PlayerActionState } from '../types/game';
+import type { AbilityId, PlayerActionState } from '../types/game';
 
 interface RoomHeader {
   roomName: string;
@@ -12,6 +12,7 @@ export function SliceHUD() {
   const [health, setHealth] = useState<number>(GAMEPLAY_CONFIG.player.maxHealth);
   const [maxHealth, setMaxHealth] = useState<number>(GAMEPLAY_CONFIG.player.maxHealth);
   const [shards, setShards] = useState<number>(0);
+  const [abilities, setAbilities] = useState<readonly AbilityId[]>(['melee_blade', 'wall_cling']);
   const [playerState, setPlayerState] = useState<PlayerActionState>('IDLE');
   const [roomHeader, setRoomHeader] = useState<RoomHeader>({
     roomName: 'Slag Pit Vestibule',
@@ -27,6 +28,7 @@ export function SliceHUD() {
       setHealth(payload.health);
       setMaxHealth(payload.maxHealth);
       setShards(payload.shards);
+      setAbilities(payload.abilities);
     });
 
     const unsubState = gameEvents.on('player:state', (payload) => {
@@ -62,6 +64,9 @@ export function SliceHUD() {
       }
     };
   }, []);
+
+  const hasDash = abilities.includes('phase_dash');
+  const hasDoubleJump = abilities.includes('harmonic_lift');
 
   return (
     <div className="hud-layer">
@@ -99,12 +104,18 @@ export function SliceHUD() {
             </span>
             <span>
               <kbd>Space</kbd>
-              <kbd>Z</kbd> Jump / Wall-Jump
+              <kbd>Z</kbd> {hasDoubleJump ? 'Jump / Double / Wall' : 'Jump / Wall-Jump'}
             </span>
             <span>
               <kbd>J</kbd>
               <kbd>X</kbd> Tuning Blade (+ ↑/↓)
             </span>
+            {hasDash && (
+              <span>
+                <kbd>K</kbd>
+                <kbd>Shift</kbd> Phase Dash
+              </span>
+            )}
             <span>
               <kbd>E</kbd> Interact
             </span>

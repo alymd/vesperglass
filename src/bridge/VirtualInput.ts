@@ -1,5 +1,5 @@
 /**
- * Mutable input state shared between future mobile touch buttons and Phaser.
+ * Mutable input state shared between mobile touch buttons / test harnesses and Phaser.
  * Mutating this ref directly avoids triggering React re-renders on button hold.
  */
 export interface VirtualInputState {

@@ -16,14 +16,6 @@ export interface ValidationOptions {
   readonly requiredAreas: readonly AreaId[];
 }
 
-/**
- * Automated progression and structural validator for the world room graph.
- * Executes:
- * 1. Structural integrity checks (unique IDs, valid target rooms & target spawns).
- * 2. Progressive Metroidvania reachability simulation (fixed-point BFS unlocking abilities).
- * 3. Area & checkpoint coverage checks.
- * 4. Anti-softlock verification (every reachable room can navigate back to a checkpoint).
- */
 export function validateWorldGraph(
   rooms: readonly WorldGraphRoomNode[],
   options: ValidationOptions,
@@ -48,7 +40,6 @@ export function validateWorldGraph(
     );
   }
 
-  // Validate exit references & spawn IDs
   for (const room of rooms) {
     const exitIds = new Set<string>();
     for (const exit of room.exits) {
@@ -72,7 +63,6 @@ export function validateWorldGraph(
     }
   }
 
-  // Fixed-point progressive BFS simulating player ability acquisition
   const acquired = new Set<AbilityId>(options.initialAbilities);
   let reachable = new Set<string>();
 
@@ -92,14 +82,12 @@ export function validateWorldGraph(
     }
   }
 
-  // Check for unreachable rooms / impossible ability gates
   for (const room of rooms) {
     if (!reachable.has(room.id)) {
       errors.push(`Room "${room.id}" (${room.name}) is unreachable from "${options.startRoomId}".`);
     }
   }
 
-  // Verify every required area has at least one reachable room and checkpoint
   const reachableCheckpoints: string[] = [];
   const areasWithRooms = new Set<AreaId>();
   const areasWithCheckpoints = new Set<AreaId>();
@@ -125,7 +113,6 @@ export function validateWorldGraph(
     }
   }
 
-  // Anti-softlock check: from every reachable room, can the player reach at least one checkpoint?
   for (const roomId of reachable) {
     const fromHere = bfsReachable(roomId, roomMap, acquired);
     let canReachCheckpoint = false;

@@ -25,7 +25,13 @@ describe('14-room VESPERGLASS world graph validation', () => {
     expect(report.reachableRoomIds).toHaveLength(14);
     expect(report.reachableCheckpoints).toHaveLength(4);
     expect(report.acquiredAbilities).toEqual(
-      expect.arrayContaining(['melee_blade', 'wall_cling', 'phase_dash', 'harmonic_lift', 'prime_bell_crown']),
+      expect.arrayContaining([
+        'melee_blade',
+        'wall_cling',
+        'phase_dash',
+        'harmonic_lift',
+        'prime_bell_crown',
+      ]),
     );
   });
 
@@ -55,12 +61,12 @@ describe('14-room VESPERGLASS world graph validation', () => {
     expect(report.errors.some((e) => e.includes('cloister_03'))).toBe(true);
   });
 
-  it('detects broken target spawn references and softlock rooms', () => {
+  it('detects softlock rooms with no return path to any checkpoint', () => {
     const brokenRooms: WorldGraphRoomNode[] = WORLD_GRAPH_ROOMS.map((room) => {
       if (room.id === 'belfry_03') {
         return {
           ...room,
-          exits: [], // Traps player with no exit back to a checkpoint
+          exits: [],
         };
       }
       return room;

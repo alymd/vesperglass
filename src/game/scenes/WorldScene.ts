@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAMEPLAY_CONFIG } from '../../config/gameplayConfig';
 import { gameEvents } from '../../bridge/EventBus';
+import type { AbilityId, DevTelemetrySnapshot } from '../../types/game';
 import type { IHazard, IInteractiveObject } from '../core/contracts';
 import { ASSET_KEYS } from '../assets/AssetManifest';
 import { InputController } from '../input/InputController';
@@ -12,6 +13,23 @@ import { ResonanceBrazier } from '../world/objects/ResonanceBrazier';
 import { ASH_KILN_VESTIBULE_ROOM } from '../world/rooms/ashKilnVestibule';
 import { SCENE_KEYS } from './BootScene';
 
+export interface VesperglassDebugAPI {
+  resetToStart: () => void;
+  getTelemetry: () => DevTelemetrySnapshot | null;
+  unlockAbility: (id: AbilityId) => void;
+  setPosition: (x: number, y: number) => void;
+}
+
+declare global {
+  interface Window {
+    __VESPERGLASS_DEBUG__?: VesperglassDebugAPI;
+  }
+}
+
+export function isDebugHarnessEnabled(): boolean {
+  return import.meta.env.DEV || window.location.search.includes('debug=1');
+}
+
 export class WorldScene extends Phaser.Scene {
   private inputController: InputController | null = null;
   private player: Player | null = null;
@@ -20,6 +38,11 @@ export class WorldScene extends Phaser.Scene {
   private hazards: IHazard[] = [];
   private interactives: IInteractiveObject[] = [];
   private activePromptObjectId: string | null = null;
+  private startSpawnX = 0;
+  private startSpawnY = 0;
+  private lastTelemetry: DevTelemetrySnapshot | null = null;
+  private telemetryTickMs = 0;
+  private unsubReset: (() => void) | null = null;
 
   constructor() {
     super({ key: SCENE_KEYS.WORLD });
@@ -32,11 +55,8 @@ export class WorldScene extends Phaser.Scene {
     const worldHeight = room.heightTiles * tileSize;
 
     this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
-
-    // Background parallax & ambient embers
     this.parallax = new ParallaxBackground(this, worldWidth, worldHeight);
 
-    // Build tilemap from room definition
     const mutableGrid = room.tileGrid.map((row) => [...row]);
     const map = this.make.tilemap({
       data: mutableGrid,
@@ -61,16 +81,14 @@ export class WorldScene extends Phaser.Scene {
     solidLayer.setCollision([...room.solidTileIndices]);
     solidLayer.setDepth(10);
 
-    // Spawn player
     const startSpawn = room.spawns.find((s) => s.id === 'start') ?? room.spawns[0];
-    const spawnX = (startSpawn?.tileX ?? 4) * tileSize + tileSize / 2;
-    const spawnY = (startSpawn?.tileY ?? 15) * tileSize;
+    this.startSpawnX = (startSpawn?.tileX ?? 4) * tileSize + tileSize / 2;
+    this.startSpawnY = (startSpawn?.tileY ?? 16) * tileSize + 6;
 
     this.inputController = new InputController(this);
-    this.player = new Player(this, spawnX, spawnY);
+    this.player = new Player(this, this.startSpawnX, this.startSpawnY);
     this.physics.add.collider(this.player, solidLayer);
 
-    // Spawn hazards
     this.hazards = room.hazards.map((h) => {
       const hazard = new MoltenSlagHazard(
         this,
@@ -88,7 +106,6 @@ export class WorldScene extends Phaser.Scene {
       return hazard;
     });
 
-    // Spawn interactive objects
     this.interactives = room.interactives.map((obj) => {
       return new ResonanceBrazier(
         this,
@@ -103,10 +120,26 @@ export class WorldScene extends Phaser.Scene {
       );
     });
 
-    // Camera follow
     this.cameraController = new CameraController(this, this.player, worldWidth, worldHeight);
 
-    // Notify React shell
+    if (isDebugHarnessEnabled()) {
+      this.unsubReset = gameEvents.on('dev:resetToStart', () => {
+        this.resetPlayerToStart();
+      });
+
+      window.__VESPERGLASS_DEBUG__ = {
+        resetToStart: () => this.resetPlayerToStart(),
+        getTelemetry: () => this.lastTelemetry,
+        unlockAbility: (id: AbilityId) => {
+          this.player?.unlockAbility(id);
+        },
+        setPosition: (x: number, y: number) => {
+          this.player?.setPosition(x, y);
+          this.player?.arcadeBody.setVelocity(0, 0);
+        },
+      };
+    }
+
     gameEvents.emit('room:entered', {
       roomId: room.id,
       roomName: room.name,
@@ -115,7 +148,6 @@ export class WorldScene extends Phaser.Scene {
     });
     gameEvents.emit('engine:ready', { roomId: room.id });
 
-    // Clean shutdown hook for React unmount / StrictMode remount safety
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
   }
@@ -156,11 +188,37 @@ export class WorldScene extends Phaser.Scene {
       this.activePromptObjectId = null;
       gameEvents.emit('ui:prompt', { visible: false, text: '' });
     }
+
+    if (isDebugHarnessEnabled()) {
+      const snapshot = this.player.getTelemetrySnapshot(input);
+      this.lastTelemetry = snapshot;
+      this.telemetryTickMs += delta;
+      // Publish immediately on jump edge transitions or throttled (~15 Hz) to avoid React churn
+      if (input.jumpJustPressed || input.jumpJustReleased || this.telemetryTickMs >= 66) {
+        this.telemetryTickMs = 0;
+        gameEvents.emit('dev:telemetry', snapshot);
+      }
+    }
+  }
+
+  private resetPlayerToStart(): void {
+    this.inputController?.clearAllKeys();
+    this.player?.resetToPosition(this.startSpawnX, this.startSpawnY);
+    gameEvents.emit('ui:banner', {
+      text: 'DEV HARNESS — RESET TO ROOM START',
+      durationMs: 900,
+    });
   }
 
   private handleShutdown(): void {
     this.activePromptObjectId = null;
     gameEvents.emit('ui:prompt', { visible: false, text: '' });
+
+    this.unsubReset?.();
+    this.unsubReset = null;
+    if (window.__VESPERGLASS_DEBUG__) {
+      delete window.__VESPERGLASS_DEBUG__;
+    }
 
     this.inputController?.destroy();
     this.inputController = null;
@@ -181,5 +239,6 @@ export class WorldScene extends Phaser.Scene {
     this.player?.destroy();
     this.player = null;
     this.cameraController = null;
+    this.lastTelemetry = null;
   }
 }

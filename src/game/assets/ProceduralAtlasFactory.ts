@@ -4,11 +4,7 @@ import { ASSET_KEYS, PLAYER_ANIMS, PLAYER_FRAME_SIZE } from './AssetManifest';
 
 /**
  * TEMPORARY REPLACEABLE PROCEDURAL ASSET PIPELINE.
- *
- * These canvas-baked textures are structured dark-fantasy placeholders designed
- * for gameplay validation, silhouette readability, and animation state testing.
- * They are NOT finished hand-painted artwork. Production TexturePacker/Aseprite
- * atlases will replace these textures cleanly through ASSET_KEYS.
+ * Structured dark-fantasy placeholders for gameplay verification; NOT final hand-painted art.
  */
 export class ProceduralAtlasFactory {
   public static ensurePlaceholders(scene: Phaser.Scene): void {
@@ -46,9 +42,6 @@ export class ProceduralAtlasFactory {
     const ctx = tex.getContext();
     ctx.clearRect(0, 0, fw * totalFrames, fh);
 
-    // Frame layout:
-    // 0-1: Idle | 2-5: Run | 6: Jump | 7: Fall | 8: Wall Slide
-    // 9-10: Attack | 11: Dash | 12: Hurt | 13: Death
     for (let i = 0; i < totalFrames; i++) {
       const ox = i * fw;
       this.drawVirelFrame(ctx, ox, 0, i);
@@ -92,7 +85,6 @@ export class ProceduralAtlasFactory {
       return;
     }
 
-    // Trailing dark mantle silhouette
     ctx.fillStyle = isHurt ? '#f0e7db' : isDash ? '#405d72' : '#1b1d2e';
     ctx.beginPath();
     ctx.moveTo(22 + lean, 19 + bob);
@@ -104,12 +96,10 @@ export class ProceduralAtlasFactory {
     ctx.closePath();
     ctx.fill();
 
-    // Subtle rim highlight along mantle edge
     ctx.strokeStyle = isDash ? '#74d7dc' : '#4a5070';
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Legs (animated stride)
     ctx.strokeStyle = '#12121b';
     ctx.lineWidth = 3;
     const stride =
@@ -121,27 +111,22 @@ export class ProceduralAtlasFactory {
     ctx.lineTo(27 + stride, 46);
     ctx.stroke();
 
-    // Copper collar / shoulder clasp
     ctx.fillStyle = '#b47a44';
     ctx.fillRect(19 + lean, 19 + bob, 10, 3);
 
-    // Cracked porcelain-and-smoked-glass helm
     ctx.fillStyle = isHurt ? '#ffffff' : '#dfd7c8';
     ctx.beginPath();
     ctx.ellipse(24 + lean, 13 + bob, 7.5, 6.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Smoked-glass visor faceplate
     ctx.fillStyle = '#171722';
     ctx.beginPath();
     ctx.ellipse(26 + lean, 13.5 + bob, 4.5, 3.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing resonance eye slit
     ctx.fillStyle = isDash ? '#7aeef2' : isHurt ? '#ff595e' : '#f4a24c';
     ctx.fillRect(25.5 + lean, 12.5 + bob, 4, 2);
 
-    // Tuning-blade carried at hip or swung forward
     ctx.strokeStyle = isAttack ? '#f8cb7c' : '#c69a5c';
     ctx.lineWidth = isAttack ? 2.4 : 1.8;
     ctx.beginPath();
@@ -191,17 +176,14 @@ export class ProceduralAtlasFactory {
     }
     const ctx = tex.getContext();
 
-    // Tile 0: Obsidian Ash-Brick
     this.drawBrickTile(ctx, 0, s, '#1c1b26', '#2a2838', '#100f17', false);
-    // Tile 1: Floor Slab with warm soot/ash top bevel
     this.drawBrickTile(ctx, s, s, '#21202e', '#343146', '#100f17', true);
-    // Tile 2: Kiln-Trimmed Pillar Brick with faint ember vein
     this.drawBrickTile(ctx, s * 2, s, '#201c28', '#332b3d', '#110e17', false);
     ctx.fillStyle = 'rgba(226, 135, 56, 0.45)';
     ctx.fillRect(s * 2 + 13, 0, 2, s);
     ctx.fillStyle = 'rgba(255, 196, 118, 0.55)';
     ctx.fillRect(s * 2 + 13, 6, 1, 14);
-    // Tile 3: Vitreous Glass Shelf
+
     ctx.fillStyle = '#1b2c36';
     ctx.fillRect(s * 3, 0, s, s);
     ctx.fillStyle = '#40707c';
@@ -263,11 +245,9 @@ export class ProceduralAtlasFactory {
 
     for (let state = 0; state < 2; state++) {
       const ox = state * fw;
-      // Iron pedestal
       ctx.fillStyle = '#2c2934';
       ctx.fillRect(ox + 10, 42, 16, 6);
       ctx.fillRect(ox + 14, 26, 8, 16);
-      // Brass bowl
       ctx.fillStyle = '#8e6d45';
       ctx.beginPath();
       ctx.moveTo(ox + 6, 22);
@@ -278,7 +258,6 @@ export class ProceduralAtlasFactory {
       ctx.fill();
 
       if (state === 1) {
-        // Lit resonance flame
         const flameGrad = ctx.createRadialGradient(ox + 18, 17, 2, ox + 18, 16, 13);
         flameGrad.addColorStop(0, '#fff4cf');
         flameGrad.addColorStop(0.5, '#f29838');
@@ -288,7 +267,6 @@ export class ProceduralAtlasFactory {
         ctx.arc(ox + 18, 16, 13, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Dormant ash embers
         ctx.fillStyle = '#4c4654';
         ctx.fillRect(ox + 11, 20, 14, 3);
       }

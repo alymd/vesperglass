@@ -8,13 +8,15 @@ export interface BrazierActivationCallback {
 }
 
 /**
- * Resonance Brazier checkpoint: restores Virel's health vessels and sets the active respawn point.
+ * Resonance Brazier checkpoint: restores Virel's health vessels and sets a verified safe respawn point.
  */
 export class ResonanceBrazier extends BaseInteractiveObject {
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly glow: Phaser.GameObjects.Arc;
   private readonly onActivate: BrazierActivationCallback;
   private readonly label: string;
+  private readonly safeRespawnX: number;
+  private readonly safeRespawnY: number;
   private isLit = false;
 
   constructor(
@@ -22,27 +24,30 @@ export class ResonanceBrazier extends BaseInteractiveObject {
     objectId: string,
     label: string,
     x: number,
-    y: number,
+    floorSurfaceY: number,
     onActivate: BrazierActivationCallback,
   ) {
-    super(scene, objectId, 'Press E — Kindle Resonance Brazier', x, y - 16, 60, 56);
+    super(scene, objectId, 'Press E — Kindle Resonance Brazier', x, floorSurfaceY - 24, 68, 56);
     this.label = label;
     this.onActivate = onActivate;
+    // Center player cleanly above solid terrace floor (body bottom = spriteY + 24)
+    this.safeRespawnX = x;
+    this.safeRespawnY = floorSurfaceY - 26;
 
     this.glow = scene.add
-      .circle(x, y - 26, 44, 0xf29538, 0.08)
+      .circle(x, floorSurfaceY - 26, 44, 0xf29538, 0.08)
       .setDepth(11)
       .setBlendMode(Phaser.BlendModes.ADD);
 
     this.sprite = scene.add
-      .sprite(x, y - 24, ASSET_KEYS.BRAZIER_SHEET, 0)
+      .sprite(x, floorSurfaceY - 24, ASSET_KEYS.BRAZIER_SHEET, 0)
       .setDepth(12);
   }
 
   public interact(): void {
     this.isLit = true;
     this.sprite.setFrame(1);
-    this.onActivate(this.objectId, this.label, this.zone.x, this.zone.y - 6);
+    this.onActivate(this.objectId, this.label, this.safeRespawnX, this.safeRespawnY);
     gameEvents.emit('checkpoint:activated', {
       checkpointId: this.objectId,
       label: this.label,

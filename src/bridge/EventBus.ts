@@ -38,7 +38,6 @@ export class TypedEventBus {
     if (!set) {
       return;
     }
-    // Snapshot avoids mutation hazards if a listener unsubscribes during dispatch
     for (const listener of Array.from(set)) {
       (listener as GameEventListener<K>)(payload);
     }
