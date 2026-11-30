@@ -1,0 +1,16 @@
+:root {
+  --bg-abyss: #09090d;
+  --bg-obsidian: #12121a;
+  --bg-panel: rgba(16, 17, 25, 0.84);
+  --border-brass: rgba(186, 149, 96, 0.42);
+  --border-brass-strong: rgba(219, 176, 114, 0.78);
+  --text-bone: #ece5d8;
+  --text-muted: #a69f92;
+  --accent-amber: #e28738;
+  --accent-amber-glow: rgba(226, 135, 56, 0.45);
+  --accent-cyan: #57c2c8;
+  --accent-crimson: #c7424b;
+  --font-display: 'Georgia', 'Palatino Linotype', 'Times New Roman', serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
